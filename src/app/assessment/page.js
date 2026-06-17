@@ -98,15 +98,12 @@ export default function Assessment() {
         );
       case 3:
         return (
-          <div style={{ position: 'relative' }}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={strokeColor} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-              <line x1="2" y1="8" x2="22" y2="8"></line>
-              <polyline points="8 12 6 13 8 14"></polyline>
-              <polyline points="12 12 14 13 12 14"></polyline>
-            </svg>
-            <div className="selected-check-badge">✓</div>
-          </div>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={strokeColor} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="2" y1="8" x2="22" y2="8"></line>
+            <polyline points="8 12 6 13 8 14"></polyline>
+            <polyline points="12 12 14 13 12 14"></polyline>
+          </svg>
         );
       case 4:
         return (
@@ -546,6 +543,9 @@ export default function Assessment() {
                           <div className="maturity-card-lvl">L{opt.level}</div>
                           <div className="maturity-card-icon-container">
                             {getLevelIcon(opt.level, isSelected)}
+                            {isSelected && (
+                              <div className="selected-check-badge">✓</div>
+                            )}
                           </div>
                           <div className="maturity-card-title">{opt.title}</div>
                           <p className="maturity-card-desc">{opt.desc}</p>
