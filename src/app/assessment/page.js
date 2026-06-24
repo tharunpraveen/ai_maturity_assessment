@@ -10,7 +10,8 @@ export default function Assessment() {
   const [answers, setAnswers] = useState({});
   const [currentArea, setCurrentArea] = useState('Requirements');
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [projectName, setProjectName] = useState('SDLC Assessment');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [customToolInput, setCustomToolInput] = useState('');
@@ -18,11 +19,10 @@ export default function Assessment() {
 
   const router = useRouter();
   const areas = ['Requirements', 'Architecture', 'Development', 'Testing', 'Deployment'];
-  const AREA_ICONS = { Requirements: '📋', Architecture: '🏗️', Development: '💻', Testing: '🧪', Deployment: '🚀' };
 
   const AREA_SVGS = {
     Requirements: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '10px' }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
         <polyline points="14 2 14 8 20 8"></polyline>
         <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -30,7 +30,7 @@ export default function Assessment() {
       </svg>
     ),
     Architecture: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '10px' }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="3" width="7" height="7"></rect>
         <rect x="14" y="3" width="7" height="7"></rect>
         <rect x="14" y="14" width="7" height="7"></rect>
@@ -41,30 +41,32 @@ export default function Assessment() {
       </svg>
     ),
     Development: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '10px' }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M8 19c-4.5-2.5-4.5-11.5 0-14M16 19c4.5-2.5 4.5-11.5 0-14"></path>
       </svg>
     ),
     Testing: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '10px' }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
         <polyline points="22 4 12 14.01 9 11.01"></polyline>
       </svg>
     ),
     Deployment: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '10px' }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path>
       </svg>
     )
   };
 
+  const AREA_ICONS = AREA_SVGS;
+
   const levelOptions = [
-    { level: 0, title: 'NO ADOPTION', desc: 'Developers do not use AI tools.' },
-    { level: 1, title: 'AD-HOC USAGE', desc: 'Occasional individual use, no process.' },
-    { level: 2, title: 'PILOT PROGRAMS', desc: 'Select teams testing AI coding assistants.' },
-    { level: 3, title: 'DEFINED STANDARDS', desc: 'Guidelines and tools approved for use.' },
-    { level: 4, title: 'INTEGRATED WORKFLOWS', desc: 'AI tools part of development processes.' },
-    { level: 5, title: 'ADVANCED AUTO', desc: 'AI optimizes architecture and testing.' },
+    { level: 0, title: 'Traditional', desc: 'Developers do not use AI tools.' },
+    { level: 1, title: 'Assisted / Tool', desc: 'Occasional individual use, no process.' },
+    { level: 2, title: 'Delegated / Assistant', desc: 'Select teams testing AI coding assistants.' },
+    { level: 3, title: 'Supervised Agent', desc: 'Guidelines and tools approved for use.' },
+    { level: 4, title: 'Autonomous Workforce', desc: 'AI tools part of development processes.' },
+    { level: 5, title: 'Agentic Enterprise', desc: 'AI optimizes architecture and testing.' },
   ];
 
   const getLevelIcon = (level, isSelected) => {
@@ -191,14 +193,14 @@ export default function Assessment() {
     ? (answers[currentQuestion.id] || { level: null, toolsUsed: [] })
     : { level: null, toolsUsed: [] };
 
-  // Fix: NO auto-selection of tools — always start with empty toolsUsed
   const handleLevelSelect = (level) => {
     if (!currentQuestion) return;
+    const isCurrentlySelected = currentAnswer.level === level;
     setAnswers(prev => ({
       ...prev,
       [currentQuestion.id]: {
-        level,
-        toolsUsed: prev[currentQuestion.id]?.toolsUsed || [], // preserve existing tool selections
+        level: isCurrentlySelected ? null : level,
+        toolsUsed: [], // clear tools if level is changed or deselected
       }
     }));
   };
@@ -206,9 +208,12 @@ export default function Assessment() {
   const handleToolToggle = (tool) => {
     if (!currentQuestion) return;
     const tools = [...currentAnswer.toolsUsed];
-    const idx = tools.indexOf(tool);
-    if (idx > -1) tools.splice(idx, 1);
-    else tools.push(tool);
+    const idx = tools.findIndex(t => t.toLowerCase() === tool.toLowerCase());
+    if (idx > -1) {
+      tools.splice(idx, 1);
+    } else {
+      tools.push(tool);
+    }
     setAnswers(prev => ({
       ...prev,
       [currentQuestion.id]: { ...currentAnswer, toolsUsed: tools }
@@ -219,11 +224,34 @@ export default function Assessment() {
     e.preventDefault();
     if (!currentQuestion) return;
     const tool = customToolInput.trim();
-    if (!tool || currentAnswer.toolsUsed.includes(tool)) return;
-    setAnswers(prev => ({
-      ...prev,
-      [currentQuestion.id]: { ...currentAnswer, toolsUsed: [...currentAnswer.toolsUsed, tool] }
-    }));
+    if (!tool) return;
+
+    const suggestions = defaultToolsPerLevel[currentAnswer.level] || [];
+    const matchedSuggestion = suggestions.find(s => s.toLowerCase() === tool.toLowerCase());
+
+    if (matchedSuggestion) {
+      const existsIndex = currentAnswer.toolsUsed.findIndex(t => t.toLowerCase() === tool.toLowerCase());
+      if (existsIndex === -1) {
+        setAnswers(prev => ({
+          ...prev,
+          [currentQuestion.id]: {
+            ...currentAnswer,
+            toolsUsed: [...currentAnswer.toolsUsed, matchedSuggestion]
+          }
+        }));
+      }
+    } else {
+      const existsIndex = currentAnswer.toolsUsed.findIndex(t => t.toLowerCase() === tool.toLowerCase());
+      if (existsIndex === -1) {
+        setAnswers(prev => ({
+          ...prev,
+          [currentQuestion.id]: {
+            ...currentAnswer,
+            toolsUsed: [...currentAnswer.toolsUsed, tool]
+          }
+        }));
+      }
+    }
     setCustomToolInput('');
   };
 
@@ -315,7 +343,7 @@ export default function Assessment() {
       const saveRes = await fetch('/api/assessments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectName, answers, scores, overallScore, remarks: null })
+        body: JSON.stringify({ projectName: user?.projectName || 'SDLC Assessment', answers, scores, overallScore, remarks: null })
       });
       const saveData = await saveRes.json();
       console.log('[Assessment] Save response:', saveRes.status, saveData);
@@ -370,12 +398,62 @@ export default function Assessment() {
 
   return (
     <>
+      {/* Centered Modal Overlay for Partial Confirmation */}
+      {showPartialConfirm && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.4)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          zIndex: 99999
+        }}>
+          <div className="fade-in" style={{
+            background: '#ffffff',
+            borderRadius: '16px', padding: '32px', maxWidth: '380px', width: '90%',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.1)'
+          }}>
+            <div style={{ fontSize: '2.5rem', textAlign: 'center', marginBottom: '8px' }}>⚠️</div>
+            <h3 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#1e293b', textAlign: 'center', marginBottom: '16px' }}>Incomplete<br/>Assessment</h3>
+            <p style={{ fontSize: '0.95rem', color: '#475569', textAlign: 'center', marginBottom: '32px', lineHeight: '1.5' }}>
+              You have answered <strong style={{ color: '#1e293b' }}>{answeredQuestionsCount}</strong> of <strong style={{ color: '#1e293b' }}>{totalQuestionsCount}</strong> questions. Unanswered ones will default to L0.
+            </p>
+            <div className="d-flex gap-3 justify-content-center">
+              <button
+                onClick={() => setShowPartialConfirm(false)}
+                style={{ flex: 1, padding: '12px', background: 'transparent', border: '1px solid #e2e8f0', borderRadius: '8px', color: 'var(--green-primary)', fontWeight: 600, transition: 'all 0.2s' }}
+                disabled={submitting}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={doSubmitAssessment}
+                style={{ flex: 1, padding: '12px', background: 'var(--green-primary)', border: 'none', borderRadius: '8px', color: '#ffffff', fontWeight: 600, transition: 'all 0.2s' }}
+                disabled={submitting}
+              >
+                {submitting ? <span className="spinner-border spinner-border-sm" /> : 'Yes, submit'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="assessment-bg-orbs" />
       <div className="row g-4 fade-in">
         {/* ─── Sidebar ─── */}
+        {isSidebarOpen && (
         <div className="col-lg-3 col-12">
           <div className="glass-panel-translucent sticky-lg-top" style={{ top: '72px', padding: '20px', zIndex: 10 }}>
-            <p className="section-title mb-3">Assessment</p>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <p className="section-title mb-0">Assessment</p>
+              <button 
+                onClick={() => setIsSidebarOpen(false)} 
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.2rem', padding: '0 5px' }}
+                title="Close Menu"
+              >
+                ✕
+              </button>
+            </div>
+
+
 
             {/* Overall progress */}
             <div className="mb-4">
@@ -389,146 +467,165 @@ export default function Assessment() {
               </div>
             </div>
 
-            {/* Area Navigation */}
-            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
-              {areas.map(area => {
-                const prog = getAreaProgress(area);
-                const isActive = area === currentArea;
-                const getAreaStatus = (aName) => {
-                  const p = getAreaProgress(aName);
-                  if (aName === currentArea) return 'active';
-                  if (p.answered === p.total && p.total > 0) return 'completed';
-                  if (p.answered > 0) return 'partial';
-                  return 'unstarted';
-                };
-                const statusClass = getAreaStatus(area);
-                return (
-                  <button key={area}
-                    onClick={() => { setCurrentArea(area); setCurrentQuestionIndex(0); }}
-                    className={`sidebar-nav-item-premium ${isActive ? 'active' : ''}`}
-                  >
-                    <span className="d-flex align-items-center">
-                      {AREA_SVGS[area]}
-                      {area}
-                    </span>
-                    <span className={`dot-indicator-circle ${statusClass}`} />
-                  </button>
-                );
-              })}
+            {/* Question Navigation */}
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '16px' }}>
+              <p className="section-title mb-3" style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}>Questions</p>
+              <div className="d-flex flex-wrap gap-2">
+                {areaQuestions.map((q, idx) => {
+                  const isActive = idx === safeQuestionIndex;
+                  const ans = answers[q.id];
+                  const isAnswered = ans && ans.level !== null;
+                  
+                  let bg = 'transparent';
+                  let border = '1px solid var(--border-subtle)';
+                  let color = 'var(--text-secondary)';
+                  let fontWeight = '500';
+                  
+                  if (isActive) {
+                    bg = 'var(--green-glow)';
+                    border = '2px solid var(--green-primary)';
+                    color = 'var(--green-primary)';
+                    fontWeight = '700';
+                  } else if (isAnswered) {
+                    bg = 'var(--green-primary)';
+                    border = '1px solid var(--green-primary)';
+                    color = '#ffffff';
+                  }
+                  
+                  return (
+                    <button
+                      key={q.id}
+                      onClick={() => setCurrentQuestionIndex(idx)}
+                      style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.88rem',
+                        fontWeight,
+                        background: bg,
+                        border,
+                        color,
+                        cursor: 'pointer',
+                        transition: 'all var(--transition)'
+                      }}
+                      title={q.questionText}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Generate Report Button + partial-answer confirmation */}
             <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '16px', marginTop: '12px' }}>
-              {showPartialConfirm ? (
-                <div style={{ background: 'rgba(210, 153, 34, 0.08)', border: '1px solid rgba(210, 153, 34, 0.3)', borderRadius: 'var(--radius-md)', padding: '12px', marginBottom: '8px' }}>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0 0 10px' }}>
-                    You have answered <strong style={{ color: 'var(--text-primary)' }}>{answeredQuestionsCount}</strong> of <strong style={{ color: 'var(--text-primary)' }}>{totalQuestionsCount}</strong> questions. Unanswered ones default to L0.
-                  </p>
-                  <div className="d-flex gap-2">
-                    <button
-                      onClick={doSubmitAssessment}
-                      className="btn-premium"
-                      style={{ flex: 1, padding: '7px', fontSize: '0.8rem' }}
-                      disabled={submitting}
-                    >
-                      {submitting ? <span className="spinner-border spinner-border-sm" /> : 'Yes, continue'}
-                    </button>
-                    <button
-                      onClick={() => setShowPartialConfirm(false)}
-                      className="btn-premium-outline"
-                      style={{ flex: 1, padding: '7px', fontSize: '0.8rem' }}
-                      disabled={submitting}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  onClick={handleSubmitAssessment}
-                  className="btn-premium w-100 justify-content-center"
-                  style={{ padding: '11px', fontSize: '0.9rem' }}
-                  disabled={submitting}
-                >
-                  {submitting
-                    ? <><span className="spinner-border spinner-border-sm me-2" role="status" />Saving…</>
-                    : '📊 Generate Report'}
-                </button>
-              )}
+
+
+              <button
+                onClick={handleSubmitAssessment}
+                className="btn-premium w-100 justify-content-center"
+                style={{ padding: '11px', fontSize: '0.9rem' }}
+                disabled={submitting || showPartialConfirm}
+              >
+                {submitting && !showPartialConfirm
+                  ? <><span className="spinner-border spinner-border-sm me-2" role="status" />Saving…</>
+                  : 'Generate Report'}
+              </button>
               <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: '8px', marginBottom: 0 }}>
                 AI analysis runs on the report page
               </p>
             </div>
           </div>
         </div>
+        )}
 
         {/* ─── Main Question Panel ─── */}
-        <div className="col-lg-9 col-12">
-          <div className="glass-panel-translucent" style={{ padding: '32px', minHeight: '600px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <div className={isSidebarOpen ? "col-lg-9 col-12" : "col-12"}>
+          <div className="glass-panel-translucent" style={{ padding: '16px 20px', minHeight: '520px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
 
             {currentQuestion ? (
               <div>
-                {/* Onboarding Header Tag and Progress Count */}
-                <div className="d-flex justify-content-between align-items-center mb-4">
-                  <span className="tuf-badge tuf-badge-green" style={{ fontSize: '0.82rem', padding: '5px 14px', borderRadius: '30px', fontWeight: 700 }}>
-                    {currentArea}
-                  </span>
-                  <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', fontWeight: '600' }}>
-                    {safeQuestionIndex + 1} / {areaQuestions.length}
-                  </span>
-                </div>
-
-                {/* Numbered Connected Stepper Timeline */}
-                <div className="onboarding-stepper-container">
-                  <div className="stepper-line-track" />
-                  <div 
-                    className="stepper-line-progress" 
-                    style={{ 
-                      width: `${areaQuestions.length > 1 ? (safeQuestionIndex / (areaQuestions.length - 1)) * 100 : 0}%`
-                    }} 
-                  />
-                  <div className="d-flex justify-content-between w-100 position-relative" style={{ zIndex: 3 }}>
-                    {areaQuestions.map((q, idx) => {
-                      const isActive = idx === safeQuestionIndex;
-                      const ans = answers[q.id];
-                      const isAnswered = ans && ans.level !== null;
-                      const isCompleted = idx < safeQuestionIndex || isAnswered;
+                {/* Horizontal Section Navigation */}
+                <div className="d-flex flex-wrap gap-2 mb-3 align-items-center justify-content-between" style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px' }}>
+                  <div className="d-flex flex-wrap gap-2 align-items-center">
+                    {!isSidebarOpen && (
+                      <button 
+                        onClick={() => setIsSidebarOpen(true)}
+                        style={{
+                          background: 'transparent', border: '1px solid var(--border-subtle)', 
+                          borderRadius: '30px', padding: '6px 14px', 
+                          color: 'var(--text-secondary)', cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', gap: '6px'
+                        }}
+                        title="Show Menu"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <line x1="3" y1="12" x2="21" y2="12"></line>
+                          <line x1="3" y1="6" x2="21" y2="6"></line>
+                          <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                        <span style={{ fontSize: '0.82rem', fontWeight: '500' }}>Menu</span>
+                      </button>
+                    )}
+                    {areas.map(area => {
+                      const isActive = area === currentArea;
+                      const p = getAreaProgress(area);
+                      const isCompleted = p.answered === p.total && p.total > 0;
+                      
+                      let bg = 'transparent';
+                      let border = '1px solid var(--border-subtle)';
+                      let color = 'var(--text-secondary)';
+                      let fontWeight = '500';
+                      
+                      if (isActive) {
+                        bg = 'var(--green-glow)';
+                        border = '1px solid var(--green-primary)';
+                        color = 'var(--green-primary)';
+                        fontWeight = '700';
+                      } else if (isCompleted) {
+                        color = 'var(--text-primary)';
+                      }
+                      
                       return (
-                        <div 
-                          key={idx} 
-                          onClick={() => setCurrentQuestionIndex(idx)}
-                          className={`stepper-node-circle ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''}`}
+                        <button
+                          key={area}
+                          onClick={() => { setCurrentArea(area); setCurrentQuestionIndex(0); }}
+                          type="button"
+                          style={{
+                            padding: '6px 14px',
+                            borderRadius: '30px',
+                            fontSize: '0.82rem',
+                            fontWeight,
+                            background: bg,
+                            border,
+                            color,
+                            cursor: 'pointer',
+                            transition: 'all var(--transition)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                          }}
                         >
-                          {idx + 1}
-                        </div>
+                          {AREA_SVGS[area]}
+                          <span>{area}</span>
+                          {isCompleted && <span style={{ color: 'var(--green-bright)', fontSize: '0.78rem' }}>✓</span>}
+                        </button>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* Sub-area context */}
-                <div style={{
-                  background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
-                  borderLeft: '3px solid var(--green-primary)', borderRadius: '0 var(--radius-md) var(--radius-md) 0',
-                  padding: '12px 16px', marginBottom: '24px',
-                }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                    Sub-area · Practice
-                  </div>
-                  <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.9rem' }}>{currentQuestion.subArea}</span>
-                  {currentQuestion.practice && (
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}> · {currentQuestion.practice}</span>
-                  )}
-                </div>
-
                 {/* Question Text */}
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 700, lineHeight: 1.6, color: 'var(--text-primary)', marginBottom: '24px', letterSpacing: '-0.02em' }}>
+                <h2 style={{ fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.4, color: 'var(--text-primary)', marginBottom: '12px', letterSpacing: '-0.02em' }}>
                   {currentQuestion.questionText}
                 </h2>
 
-                {/* Maturity Level Options (3x2 grid) */}
-                <div className="mb-4">
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+                {/* Maturity Level Options (6x1 grid on desktop) */}
+                <div className="mb-3">
+                  <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '10px' }}>
                     Select the level that best describes your current practice.
                   </div>
                   <div className="maturity-grid-3x2">
@@ -557,60 +654,64 @@ export default function Assessment() {
 
                 {/* Tool Selection — only shown when level > 0 is selected */}
                 {currentAnswer.level !== null && currentAnswer.level > 0 && (
-                  <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '20px' }}>
-                    <div className="section-title mb-3">AI Tools Used at this Level (optional)</div>
+                  <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+                    <div className="section-title mb-2">AI Tools Used at this Level (optional)</div>
                     <div className="d-flex flex-wrap gap-2 mb-3">
-                      {(defaultToolsPerLevel[currentAnswer.level] || []).map(tool => {
-                        const isChecked = currentAnswer.toolsUsed.includes(tool);
-                        return (
-                          <button key={tool} type="button" onClick={() => handleToolToggle(tool)}
-                            style={{
-                              padding: '4px 12px', borderRadius: '20px', fontSize: '0.78rem', fontWeight: 600,
-                              border: `1px solid ${isChecked ? 'var(--green-primary)' : 'var(--border-subtle)'}`,
-                              background: isChecked ? 'var(--green-glow)' : 'var(--bg-elevated)',
-                              color: isChecked ? 'var(--green-bright)' : 'var(--text-secondary)',
-                              cursor: 'pointer', transition: 'all var(--transition)',
-                            }}
-                          >
-                            {isChecked ? '✓ ' : ''}{tool}
-                          </button>
+                      {(() => {
+                        const levelDefaultTools = defaultToolsPerLevel[currentAnswer.level] || [];
+                        const checkedCustomTools = currentAnswer.toolsUsed.filter(
+                          t => !levelDefaultTools.some(dt => dt.toLowerCase() === t.toLowerCase())
                         );
-                      })}
+                        const allTools = [...levelDefaultTools, ...checkedCustomTools];
+                        
+                        // Sort so checked tools appear first (left side), unchecked next (right side)
+                        const sortedTools = [...allTools].sort((a, b) => {
+                          const aChecked = currentAnswer.toolsUsed.some(t => t.toLowerCase() === a.toLowerCase());
+                          const bChecked = currentAnswer.toolsUsed.some(t => t.toLowerCase() === b.toLowerCase());
+                          if (aChecked && !bChecked) return -1;
+                          if (!aChecked && bChecked) return 1;
+                          return 0;
+                        });
+
+                        return sortedTools.map(tool => {
+                          const isChecked = currentAnswer.toolsUsed.some(t => t.toLowerCase() === tool.toLowerCase());
+                          return (
+                            <button key={tool} type="button" onClick={() => handleToolToggle(tool)}
+                              style={{
+                                padding: '4px 12px', borderRadius: '20px', fontSize: '0.78rem', fontWeight: 600,
+                                border: `1px solid ${isChecked ? 'var(--green-primary)' : 'var(--border-subtle)'}`,
+                                background: isChecked ? 'var(--green-glow)' : 'var(--bg-elevated)',
+                                color: isChecked ? 'var(--green-bright)' : 'var(--text-secondary)',
+                                cursor: 'pointer', transition: 'all var(--transition)',
+                              }}
+                            >
+                              {isChecked ? '✓ ' : ''}{tool}
+                            </button>
+                          );
+                        });
+                      })()}
                     </div>
                     <form onSubmit={handleAddCustomTool} className="d-flex gap-2" style={{ maxWidth: '360px' }}>
                       <input type="text" className="form-control" style={{ fontSize: '0.85rem', padding: '7px 12px' }}
-                        placeholder="Add custom tool…" value={customToolInput}
+                        placeholder="Add other tools…" value={customToolInput}
                         onChange={e => setCustomToolInput(e.target.value)} />
                       <button type="submit" className="btn-premium-outline" style={{ padding: '7px 16px', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
                         + Add
                       </button>
                     </form>
-                    {currentAnswer.toolsUsed.filter(t => !(defaultToolsPerLevel[currentAnswer.level] || []).includes(t)).length > 0 && (
-                      <div className="d-flex flex-wrap gap-2 mt-3">
-                        {currentAnswer.toolsUsed
-                          .filter(t => !(defaultToolsPerLevel[currentAnswer.level] || []).includes(t))
-                          .map(t => (
-                            <span key={t} className="tuf-badge tuf-badge-gray">
-                              {t}
-                              <span style={{ cursor: 'pointer', marginLeft: '6px', opacity: 0.7 }}
-                                onClick={() => handleToolToggle(t)}>×</span>
-                            </span>
-                          ))}
-                      </div>
-                    )}
                   </div>
                 )}
 
                 {/* Practice Description — optional, shown when a level is selected */}
                 {currentAnswer.level !== null && (
-                  <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '20px', marginTop: '20px' }}>
-                    <div className="section-title mb-2">Practice Description (optional)</div>
+                  <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: '12px' }}>
+                    <div className="section-title mb-1">Practice Description (optional)</div>
                     <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
                       Enter comments or information relating to the question or the AI agents used. Maximum 100 words.
                     </p>
                     <textarea
                       className="form-control"
-                      rows={3}
+                      rows={2}
                       placeholder="Describe your current practice or specific usage details..."
                       value={currentAnswer.practiceDescription || ''}
                       onChange={(e) => {
@@ -646,43 +747,30 @@ export default function Assessment() {
             )}
 
             {/* Navigation */}
-            <div className="d-flex justify-content-between align-items-center mt-5 pt-4"
+            <div className="d-flex justify-content-between align-items-center mt-3 pt-3"
               style={{ borderTop: '1px solid var(--border-subtle)' }}>
               <div className="d-flex align-items-center gap-3">
-                <button onClick={handlePrev} className="btn-premium-outline"
-                  disabled={currentArea === 'Requirements' && safeQuestionIndex === 0}>
-                  ← Prev
-                </button>
-                <button style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-secondary)',
-                  fontSize: '0.88rem',
-                  fontWeight: '500',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  cursor: 'pointer'
-                }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                  </svg>
-                  Help
-                </button>
+                {!(currentArea === 'Requirements' && safeQuestionIndex === 0) && (
+                  <button onClick={handlePrev} className="btn-premium-outline">
+                    ← Prev
+                  </button>
+                )}
               </div>
-              {currentQuestion && currentAnswer.level === null && (
-                <span style={{ fontSize: '0.8rem', color: 'var(--warning-color)' }}>
-                  ⚠️ Select a level to continue
-                </span>
+
+              {currentArea === 'Deployment' && safeQuestionIndex === areaQuestions.length - 1 ? (
+                <button onClick={handleSubmitAssessment} className="btn-premium"
+                  disabled={submitting}
+                  style={{ padding: '8px 24px', borderRadius: '30px' }}
+                >
+                  {submitting ? <><span className="spinner-border spinner-border-sm me-2" role="status" />Saving…</> : 'Generate Report'}
+                </button>
+              ) : (
+                <button onClick={handleNext} className="btn-premium"
+                  style={{ padding: '8px 24px', borderRadius: '30px' }}
+                >
+                  Next
+                </button>
               )}
-              <button onClick={handleNext} className="btn-premium"
-                disabled={currentArea === 'Deployment' && safeQuestionIndex === areaQuestions.length - 1}
-                style={{ padding: '8px 24px', borderRadius: '30px' }}
-              >
-                Next
-              </button>
             </div>
           </div>
         </div>

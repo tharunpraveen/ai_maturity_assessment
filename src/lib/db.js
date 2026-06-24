@@ -372,9 +372,15 @@ async function ensureSchema() {
 
     const [nameCols] = await p.execute("SHOW COLUMNS FROM users LIKE 'name'");
     if (nameCols.length === 0) {
-      console.log('Migration: adding name/gender to users...');
+      console.log('Migration: adding name to users...');
       await p.execute("ALTER TABLE users ADD COLUMN name VARCHAR(255) DEFAULT NULL");
-      await p.execute("ALTER TABLE users ADD COLUMN gender VARCHAR(20) DEFAULT NULL");
+      console.log('Migration complete.');
+    }
+
+    const [projCols] = await p.execute("SHOW COLUMNS FROM users LIKE 'project_name'");
+    if (projCols.length === 0) {
+      console.log('Migration: adding project_name to users...');
+      await p.execute("ALTER TABLE users ADD COLUMN project_name VARCHAR(100) DEFAULT NULL");
       console.log('Migration complete.');
     }
 
@@ -403,7 +409,7 @@ async function query(sql, params = []) {
 // ── USER METHODS ──────────────────────────────────────────────────
 
 export async function getUsers() {
-  return query('SELECT id, email, role, name, gender, created_at FROM users');
+  return query('SELECT id, email, role, name, project_name, created_at FROM users');
 }
 
 export async function createUser(email, password) {
@@ -436,13 +442,13 @@ export async function authenticateUser(email, password) {
     email: user.email,
     role: user.role,
     name: user.name || '',
-    gender: user.gender || ''
+    projectName: user.project_name || ''
   };
 }
 
 export async function getUserById(id) {
   const rows = await query(
-    'SELECT id, email, role, name, gender, created_at FROM users WHERE id = ?',
+    'SELECT id, email, role, name, project_name, created_at FROM users WHERE id = ?',
     [id]
   );
   return rows[0] || null;
@@ -455,13 +461,13 @@ export async function ensureAdminUser(passwordHash) {
       'INSERT INTO users (id, email, password, role) VALUES (?, ?, ?, ?)',
       ['admin_user', 'admin@sdlc.com', passwordHash, 'admin']
     );
-    return { id: 'admin_user', email: 'admin@sdlc.com', role: 'admin', name: '', gender: '' };
+      return { id: 'admin_user', email: 'admin@sdlc.com', role: 'admin', name: '', projectName: '' };
   }
-  return { id: rows[0].id, email: rows[0].email, role: rows[0].role, name: rows[0].name || '', gender: rows[0].gender || '' };
+  return { id: rows[0].id, email: rows[0].email, role: rows[0].role, name: rows[0].name || '', projectName: rows[0].project_name || '' };
 }
 
-export async function updateUserProfile(userId, name, gender) {
-  await query('UPDATE users SET name = ?, gender = ? WHERE id = ?', [name, gender, userId]);
+export async function updateUserProfile(userId, name, projectName) {
+  await query('UPDATE users SET name = ?, project_name = ? WHERE id = ?', [name, projectName, userId]);
   return getUserById(userId);
 }
 
@@ -617,21 +623,17 @@ export async function deleteQuestion(id) {
 
 export async function getSettings() {
   const rows = await query('SELECT * FROM settings WHERE id = 1');
-  if (rows.length === 0) {
-    return {
-      activeAIProvider: 'expert',
-      apiKeys: { openai: '', gemini: '', claude: '' },
-      ollamaUrl:   process.env.OLLAMA_URL   || 'http://localhost:11434',
-      ollamaModel: process.env.OLLAMA_MODEL || 'llama3'
-    };
-  }
-  const row = rows[0];
+  const row = rows[0] || {};
   const apiKeys = typeof row.api_keys === 'string' ? JSON.parse(row.api_keys) : (row.api_keys || {});
   return {
-    activeAIProvider: row.active_ai_provider,
-    apiKeys,
-    ollamaUrl:   row.ollama_url   || process.env.OLLAMA_URL   || 'http://localhost:11434',
-    ollamaModel: row.ollama_model || process.env.OLLAMA_MODEL || 'llama3'
+    activeAIProvider: process.env.ACTIVE_AI_PROVIDER || row.active_ai_provider || 'ollama',
+    apiKeys: {
+      openai: process.env.OPENAI_API_KEY || apiKeys.openai || '',
+      gemini: process.env.GEMINI_API_KEY || apiKeys.gemini || '',
+      claude: process.env.CLAUDE_API_KEY || apiKeys.claude || ''
+    },
+    ollamaUrl:   process.env.OLLAMA_URL   || row.ollama_url   || 'http://localhost:11434',
+    ollamaModel: process.env.OLLAMA_MODEL || row.ollama_model || 'llama3'
   };
 }
 

@@ -51,17 +51,33 @@ export default function Login() {
         {/* Header */}
         <div className="text-center mb-6" style={{ marginBottom: '32px' }}>
           <div style={{
-            width: '48px', height: '48px', background: 'var(--green-primary)',
-            borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center',
-            justifyContent: 'center', margin: '0 auto 16px', fontSize: '1.4rem', fontWeight: 800, color: '#fff',
+            width: '48px',
+            height: '48px',
+            background: '#ffffff',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 16px',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            padding: '6px',
+            border: '1px solid rgba(0, 0, 0, 0.05)'
           }}>
-            Σ
+            <img 
+              src="/favicon.png" 
+              alt="SDLC Logo" 
+              style={{ 
+                width: '100%', 
+                height: '100%', 
+                objectFit: 'contain' 
+              }} 
+            />
           </div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, letterSpacing: '-0.03em', marginBottom: '6px' }}>
-            Sign in
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, letterSpacing: '-0.03em', marginBottom: '6px', color: 'var(--text-primary)' }}>
+            Welcome back!
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
-            to <strong style={{ color: 'var(--text-primary)' }}>SDLC Knowledge Assessment System</strong>
+            login in to your account
           </p>
         </div>
 

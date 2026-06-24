@@ -6,6 +6,9 @@ import Navbar from './components/Navbar';
 export const metadata = {
   title: 'SDLC AI Maturity Assessment',
   description: 'Audit your engineering team\'s AI capability across every stage of the SDLC. Score L0 to L5. Get AI-powered recommendations.',
+  icons: {
+    icon: '/favicon.png',
+  },
 };
 
 export default function RootLayout({ children }) {
@@ -14,10 +17,10 @@ export default function RootLayout({ children }) {
       <body>
         <ThemeProvider>
           <AuthProvider>
-            <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
               <Navbar />
-              <main style={{ flexGrow: 1, padding: '24px 0 48px' }}>
-                <div className="container" style={{ maxWidth: '1100px' }}>
+              <main style={{ flexGrow: 1, padding: '16px 0 32px' }}>
+                <div className="container-fluid" style={{ maxWidth: '1350px', padding: '0 24px' }}>
                   {children}
                 </div>
               </main>

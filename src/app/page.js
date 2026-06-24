@@ -3,26 +3,67 @@
 import React from 'react';
 import Link from 'next/link';
 import { useAuth } from './AuthContext';
+import { useTheme } from './ThemeContext';
 
 const AREAS = [
   {
-    name: 'Requirements', icon: '📋', color: '#2ea043',
+    name: 'Requirements',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="16" y1="13" x2="8" y2="13" />
+        <line x1="16" y1="17" x2="8" y2="17" />
+      </svg>
+    ),
+    color: '#2ea043',
     desc: 'Idea exploration, elicitation, backlog refinement, impact analysis, and bidirectional traceability.'
   },
   {
-    name: 'Architecture', icon: '🏗️', color: '#1f6feb',
+    name: 'Architecture',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="7" height="7" />
+        <rect x="14" y="3" width="7" height="7" />
+        <rect x="14" y="14" width="7" height="7" />
+        <rect x="3" y="14" width="7" height="7" />
+        <line x1="6.5" y1="10" x2="6.5" y2="14" />
+        <line x1="17.5" y1="10" x2="17.5" y2="14" />
+        <line x1="10" y1="6.5" x2="14" y2="6.5" />
+      </svg>
+    ),
+    color: '#1f6feb',
     desc: 'Architecture synthesizers, diagram generation, PR drift detection, compliance analysis, and FinOps.'
   },
   {
-    name: 'Development', icon: '💻', color: '#8957e5',
+    name: 'Development',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M8 19c-4.5-2.5-4.5-11.5 0-14M16 19c4.5-2.5 4.5-11.5 0-14" />
+      </svg>
+    ),
+    color: '#8957e5',
     desc: 'AI coding assistants, agentic pull requests, custom scripts via MCP, and dependency mapping.'
   },
   {
-    name: 'Testing', icon: '🧪', color: '#d29922',
+    name: 'Testing',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+    ),
+    color: '#d29922',
     desc: 'E2E workflow automation, synthetic data creation, defect classification, and test script generation.'
   },
   {
-    name: 'Deployment', icon: '🚀', color: '#da3633',
+    name: 'Deployment',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+      </svg>
+    ),
+    color: '#da3633',
     desc: 'Automated release notes, capacity predictions, self-healing systems, and CI/CD quality gates.'
   },
 ];
@@ -43,17 +84,30 @@ const STATS = [
   { value: 'AI', label: 'Powered Analysis' },
 ];
 
+const getLevelColors = (lvl, theme) => {
+  if (lvl.label === 'L0') {
+    return theme === 'dark'
+      ? { color: '#8a949e', bg: 'rgba(138, 148, 158, 0.15)', border: '1px solid rgba(138, 148, 158, 0.25)' }
+      : { color: '#484f58', bg: 'rgba(72, 79, 88, 0.09)', border: '1px solid rgba(72, 79, 88, 0.19)' };
+  }
+  return {
+    color: lvl.color,
+    bg: `${lvl.color}18`,
+    border: `1px solid ${lvl.color}30`
+  };
+};
+
 export default function Home() {
   const { user } = useAuth();
+  const { theme } = useTheme();
 
   return (
-    <div style={{ paddingTop: '8px' }}>
+    <div style={{ maxWidth: '1100px', margin: '0 auto', paddingTop: '8px' }}>
 
       {/* ─── Hero ─── */}
       <div style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 'var(--radius-xl)',
+        background: 'transparent',
+        border: 'none',
         padding: '64px 40px',
         textAlign: 'center',
         position: 'relative',
@@ -92,22 +146,13 @@ export default function Home() {
           recommendations powered by AI.
         </p>
 
-        <div className="d-flex justify-content-center gap-3 flex-wrap">
-          {user ? (
+        {user && (
+          <div className="d-flex justify-content-center gap-3 flex-wrap">
             <Link href={user.role === 'admin' || user.email === 'admin@sdlc.com' ? '/admin' : '/dashboard'} className="btn-premium" style={{ padding: '12px 28px', fontSize: '1rem' }}>
               Go to {user.role === 'admin' || user.email === 'admin@sdlc.com' ? 'Admin Console' : 'Dashboard'} →
             </Link>
-          ) : (
-            <>
-              <Link href="/signup" className="btn-premium" style={{ padding: '12px 28px', fontSize: '1rem' }}>
-                Start Assessment →
-              </Link>
-              <Link href="/login" className="btn-premium-outline" style={{ padding: '12px 28px', fontSize: '1rem' }}>
-                Log In
-              </Link>
-            </>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Stats Bar */}
         <div className="d-flex justify-content-center gap-4 flex-wrap mt-5 pt-5"
@@ -138,12 +183,12 @@ export default function Home() {
         <div className="row g-3">
           {AREAS.map((area, idx) => (
             <div className="col-lg col-md-4 col-sm-6 col-12" key={idx}>
-              <div className="tuf-card h-100" style={{ padding: '20px', cursor: 'default' }}>
+              <div style={{ padding: '20px', background: 'transparent', border: 'none', height: '100%', cursor: 'default' }}>
                 <div style={{
                   width: '40px', height: '40px', borderRadius: 'var(--radius-md)',
                   background: `${area.color}18`, border: `1px solid ${area.color}30`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: '1.2rem', marginBottom: '14px',
+                  color: area.color, marginBottom: '14px',
                 }}>
                   {area.icon}
                 </div>
@@ -170,63 +215,40 @@ export default function Home() {
         </div>
 
         <div className="row g-3">
-          {LEVELS.map((lvl, idx) => (
-            <div className="col-lg-4 col-md-6 col-12" key={idx}>
-              <div style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-                borderLeft: `3px solid ${lvl.color}`,
-                borderRadius: `0 var(--radius-md) var(--radius-md) 0`,
-                padding: '16px 20px',
-                transition: 'background var(--transition)',
-                height: '100%',
-              }}
-                onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-elevated)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-              >
-                <div className="d-flex align-items-center gap-2 mb-2">
-                  <span style={{
-                    fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 700,
-                    color: lvl.color, background: `${lvl.color}18`,
-                    border: `1px solid ${lvl.color}30`, borderRadius: '4px',
-                    padding: '2px 8px', letterSpacing: '0.04em',
-                  }}>
-                    {lvl.label}
-                  </span>
-                  <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                    {lvl.title}
-                  </span>
+          {LEVELS.map((lvl, idx) => {
+            const colors = getLevelColors(lvl, theme);
+            return (
+              <div className="col-lg-4 col-md-6 col-12" key={idx}>
+                <div style={{
+                  background: 'transparent',
+                  borderLeft: `3px solid ${colors.color}`,
+                  padding: '16px 20px',
+                  height: '100%',
+                }}
+                >
+                  <div className="d-flex align-items-center gap-2 mb-2">
+                    <span style={{
+                      fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 700,
+                      color: colors.color, background: colors.bg,
+                      border: colors.border, borderRadius: '4px',
+                      padding: '2px 8px', letterSpacing: '0.04em',
+                    }}>
+                      {lvl.label}
+                    </span>
+                    <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+                      {lvl.title}
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
+                    {lvl.desc}
+                  </p>
                 </div>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
-                  {lvl.desc}
-                </p>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
-      {/* ─── CTA Footer ─── */}
-      {!user && (
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(46,160,67,0.08) 0%, rgba(46,160,67,0.03) 100%)',
-          border: '1px solid rgba(46,160,67,0.2)',
-          borderRadius: 'var(--radius-xl)',
-          padding: '40px',
-          textAlign: 'center',
-          marginBottom: '24px',
-        }}>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '12px' }}>
-            Ready to measure your SDLC AI maturity?
-          </h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
-            Create a free account and complete your first audit in under 10 minutes.
-          </p>
-          <Link href="/signup" className="btn-premium" style={{ padding: '12px 32px', fontSize: '1rem' }}>
-            Get Started Free →
-          </Link>
-        </div>
-      )}
     </div>
   );
 }

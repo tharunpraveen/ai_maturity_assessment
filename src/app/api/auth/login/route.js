@@ -40,7 +40,7 @@ export async function POST(request) {
 
     const token = signToken(authenticatedUser);
     const response = NextResponse.json(
-      { message: 'Login successful', user: { id: authenticatedUser.id, email: authenticatedUser.email, role: authenticatedUser.role, name: authenticatedUser.name || '', gender: authenticatedUser.gender || '' } },
+      { message: 'Login successful', user: { id: authenticatedUser.id, email: authenticatedUser.email, role: authenticatedUser.role, name: authenticatedUser.name || '', projectName: authenticatedUser.projectName || '' } },
       { status: 200 }
     );
     response.cookies.set('token', token, {

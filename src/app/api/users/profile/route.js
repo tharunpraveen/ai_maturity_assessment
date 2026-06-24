@@ -9,13 +9,13 @@ export async function POST(request) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
-    const { name, gender } = await request.json();
+    const { name, projectName } = await request.json();
     
     // Validate inputs
     const cleanName = (name || '').trim();
-    const cleanGender = (gender || '').trim();
+    const cleanProjectName = (projectName || '').trim();
 
-    const updatedUser = await updateUserProfile(userPayload.id, cleanName, cleanGender);
+    const updatedUser = await updateUserProfile(userPayload.id, cleanName, cleanProjectName);
     
     return NextResponse.json({
       message: 'Profile updated successfully',
@@ -24,7 +24,7 @@ export async function POST(request) {
         email: updatedUser.email,
         role: updatedUser.role,
         name: updatedUser.name || '',
-        gender: updatedUser.gender || ''
+        projectName: updatedUser.projectName || ''
       }
     });
   } catch (error) {

@@ -5,6 +5,24 @@ import Link from 'next/link';
 import { useAuth } from '../AuthContext';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+function getLevelName(score) {
+  if (score >= 4.5) return 'L5 · Agentic';
+  if (score >= 3.5) return 'L4 · Autonomous';
+  if (score >= 2.5) return 'L3 · Supervised';
+  if (score >= 1.5) return 'L2 · Delegated';
+  if (score >= 0.5) return 'L1 · Assisted';
+  return 'L0 · Traditional';
+}
+
+function getLevelNumber(score) {
+  if (score >= 4.5) return 5;
+  if (score >= 3.5) return 4;
+  if (score >= 2.5) return 3;
+  if (score >= 1.5) return 2;
+  if (score >= 0.5) return 1;
+  return 0;
+}
+
 function DashboardContent() {
   const { user, loading: authLoading, refreshUser } = useAuth();
   const [assessments, setAssessments] = useState([]);
@@ -24,7 +42,7 @@ function DashboardContent() {
 
   // Profile Form States
   const [profileName, setProfileName] = useState('');
-  const [profileGender, setProfileGender] = useState('');
+  const [profileProjectName, setProfileProjectName] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState(false);
   const [profileError, setProfileError] = useState(null);
@@ -45,7 +63,7 @@ function DashboardContent() {
       } else {
         fetchDashboardData();
         setProfileName(user.name || '');
-        setProfileGender(user.gender || '');
+        setProfileProjectName(user.projectName || '');
       }
     }
   }, [user, authLoading, router]);
@@ -75,7 +93,7 @@ function DashboardContent() {
       const res = await fetch('/api/users/profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: profileName, gender: profileGender })
+        body: JSON.stringify({ name: profileName, projectName: profileProjectName })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Failed to save profile');
@@ -111,9 +129,24 @@ function DashboardContent() {
     );
   }
 
-  const avgScore = assessments.length > 0
-    ? Math.round(assessments.reduce((s, a) => s + (a.overallScore || 0), 0) / assessments.length)
+  // Sort assessments chronologically (oldest to newest) to determine baseline and progress
+  const sortedAssessments = [...assessments].sort(
+    (a, b) => new Date(a.createdAt || a.created_at) - new Date(b.createdAt || b.created_at)
+  );
+
+  const currentScore = sortedAssessments.length > 0
+    ? sortedAssessments[sortedAssessments.length - 1].overallScore
     : 0;
+
+  const baselineScore = sortedAssessments.length > 0
+    ? sortedAssessments[0].overallScore
+    : 0;
+
+  const growthDelta = sortedAssessments.length > 1
+    ? currentScore - baselineScore
+    : 0;
+
+  const growthDeltaLevels = growthDelta / 20;
 
   return (
     <div className="fade-in" style={{ paddingTop: '8px' }}>
@@ -141,42 +174,43 @@ function DashboardContent() {
         <>
           {/* ─── Stats Row ─── */}
           <div className="row g-4 mb-5">
-            {/* Total Audits Card */}
+            {/* Current Maturity Card */}
             <div className="col-md-6 col-12">
               <div className="metric-card-premium">
                 <div className="d-flex flex-column justify-content-between h-100">
                   <div>
-                    <div className="metric-title">Total Audits</div>
-                    <div className="metric-number">{assessments.length}</div>
-                  </div>
-                  <div className="metric-trend">
-                    <span className="trend-percentage">+0%</span> <span className="trend-period">this week</span>
-                  </div>
-                </div>
-                <div className="metric-icon-circle">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M3 7v11a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-6l-2-2H6a3 3 0 0 0-3 3z" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
-                    <path d="M8 10h8M8 14h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                  </svg>
-                </div>
-              </div>
-            </div>
-            {/* Avg Score Card */}
-            <div className="col-md-6 col-12">
-              <div className="metric-card-premium">
-                <div className="d-flex flex-column justify-content-between h-100">
-                  <div>
-                    <div className="metric-title">Average Score</div>
-                    <div className="metric-number">{avgScore}%</div>
-                  </div>
-                  <div className="metric-trend">
-                    <span className="trend-percentage">+0%</span> <span className="trend-period">this week</span>
+                    <div className="metric-title">Current Maturity</div>
+                    <div className="metric-number">
+                      L{getLevelNumber(currentScore / 20)}.0
+                      <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-secondary)', marginLeft: '6px' }}>
+                        · {getLevelName(currentScore / 20).split(' · ')[1]}
+                      </span>
+                    </div>
                   </div>
                 </div>
                 <div className="metric-icon-circle">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
                     <path d="M9 14v-2M12 14V10M15 14V8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            {/* Maturity Progress Card */}
+            <div className="col-md-6 col-12">
+              <div className="metric-card-premium">
+                <div className="d-flex flex-column justify-content-between h-100">
+                  <div>
+                    <div className="metric-title">Maturity Progress</div>
+                    <div className="metric-number">
+                      {growthDelta > 0 ? `+${growthDelta}` : growthDelta}%
+                    </div>
+                  </div>
+                </div>
+                <div className="metric-icon-circle">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 7L13.5 15.5L8.5 10.5L2 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M16 7H22V13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 </div>
               </div>
@@ -256,7 +290,7 @@ function DashboardContent() {
                   <thead>
                     <tr>
                       <th>Audit Date</th>
-                      <th className="text-center">Score</th>
+                      <th className="text-center">Maturity Level</th>
                       <th className="text-end">Report Details</th>
                     </tr>
                   </thead>
@@ -264,20 +298,17 @@ function DashboardContent() {
                     {assessments.map((a) => (
                       <tr key={a.id} className="align-middle">
                         <td style={{ color: 'var(--text-primary)', fontWeight: 600, padding: '16px 12px' }}>
-                          <div className="d-flex align-items-center gap-2">
-                            <span style={{ fontSize: '1.1rem', opacity: 0.8 }}>📅</span>
-                            <div>
-                              <span>
-                                {new Date(a.createdAt).toLocaleDateString(undefined, {
-                                  year: 'numeric', month: 'short', day: 'numeric'
-                                })}
-                              </span>
-                              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginLeft: '8px', fontWeight: 400 }}>
-                                {new Date(a.createdAt).toLocaleTimeString(undefined, {
-                                  hour: '2-digit', minute: '2-digit'
-                                })}
-                              </span>
-                            </div>
+                          <div>
+                            <span>
+                              {new Date(a.createdAt).toLocaleDateString(undefined, {
+                                year: 'numeric', month: 'short', day: 'numeric'
+                              })}
+                            </span>
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginLeft: '8px', fontWeight: 400 }}>
+                              {new Date(a.createdAt).toLocaleTimeString(undefined, {
+                                hour: '2-digit', minute: '2-digit'
+                              })}
+                            </span>
                           </div>
                         </td>
                         <td className="text-center" style={{ padding: '16px 12px' }}>
@@ -288,7 +319,7 @@ function DashboardContent() {
                               borderRadius: '50%',
                               backgroundColor: a.overallScore >= 70 ? 'var(--green-primary)' : a.overallScore >= 40 ? '#d29922' : '#da3633'
                             }}></span>
-                            {a.overallScore != null ? `${a.overallScore}%` : 'N/A'}
+                             {a.overallScore != null ? `L${getLevelNumber(a.overallScore / 20)}.0` : 'N/A'}
                           </span>
                         </td>
                         <td className="text-end" style={{ padding: '16px 12px' }}>
@@ -381,18 +412,15 @@ function DashboardContent() {
                   </div>
                   <div className="col-12">
                     <div className="mb-4">
-                      <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Gender</label>
-                      <select
-                        className="form-select"
-                        value={profileGender}
-                        onChange={e => setProfileGender(e.target.value)}
+                      <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Default Project Name</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={profileProjectName}
+                        onChange={e => setProfileProjectName(e.target.value)}
+                        placeholder="e.g. Billing Service"
                         required
-                      >
-                        <option value="">Select Gender</option>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                      </select>
+                      />
                     </div>
                   </div>
                 </div>

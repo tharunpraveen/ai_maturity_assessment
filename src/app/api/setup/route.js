@@ -19,7 +19,7 @@ export async function GET() {
         password VARCHAR(255) NOT NULL,
         role VARCHAR(20) NOT NULL DEFAULT 'user',
         name VARCHAR(255) DEFAULT NULL,
-        gender VARCHAR(20) DEFAULT NULL,
+        project_name VARCHAR(100) DEFAULT NULL,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB
     `);

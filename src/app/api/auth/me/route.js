@@ -21,11 +21,11 @@ export async function GET(request) {
         email: dbUser.email,
         role: dbUser.role,
         name: dbUser.name || '',
-        gender: dbUser.gender || ''
+        projectName: dbUser.projectName || ''
       }
     });
   } catch (error) {
     console.error('Me API Error:', error);
-    return NextResponse.json({ message: 'Server error' }, { status: 500 });
+    return NextResponse.json({ message: 'Server error', error: error.message, stack: error.stack }, { status: 500 });
   }
 }
