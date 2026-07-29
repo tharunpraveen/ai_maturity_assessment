@@ -11,7 +11,7 @@ const path = require('path');
 
 // Load .env.local manually (Next.js env is only available in the app context)
 function loadEnv() {
-  const envPath = path.join(__dirname, '.env.local');
+  const envPath = path.join(__dirname, '../.env.local');
   if (fs.existsSync(envPath)) {
     const lines = fs.readFileSync(envPath, 'utf8').split('\n');
     lines.forEach(line => {
@@ -34,7 +34,8 @@ async function main() {
     port: parseInt(process.env.DB_PORT || '3306'),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : 'password',
-    multipleStatements: true
+    multipleStatements: true,
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined
   };
 
   console.log(`\n🚀 Connecting to MySQL at ${config.host}:${config.port} as '${config.user}'...`);
