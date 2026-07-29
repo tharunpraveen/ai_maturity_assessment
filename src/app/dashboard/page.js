@@ -47,6 +47,14 @@ function DashboardContent() {
   const [profileSuccess, setProfileSuccess] = useState(false);
   const [profileError, setProfileError] = useState(null);
 
+  // Password Form States
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [passwordError, setPasswordError] = useState(null);
+
   useEffect(() => {
     if (tab === 'profile') {
       setActiveTab('profile');
@@ -108,6 +116,39 @@ function DashboardContent() {
       setProfileError(err.message || 'Error updating profile');
     } finally {
       setProfileSaving(false);
+    }
+  };
+
+  const handlePasswordSave = async (e) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New passwords do not match');
+      return;
+    }
+    setPasswordSaving(true);
+    setPasswordSuccess(false);
+    setPasswordError(null);
+    try {
+      const res = await fetch('/api/users/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to update password');
+      setPasswordSuccess(true);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setTimeout(() => {
+        setPasswordSuccess(false);
+        setActiveTab('dashboard');
+        window.history.pushState(null, '', '/dashboard');
+      }, 1200);
+    } catch (err) {
+      setPasswordError(err.message || 'Error updating password');
+    } finally {
+      setPasswordSaving(false);
     }
   };
 
@@ -435,6 +476,79 @@ function DashboardContent() {
                   </button>
                 </div>
               </form>
+
+              {/* Change Password Form */}
+              <div style={{ marginTop: '48px' }}>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '0 0 4px', color: 'var(--text-primary)' }}>Change Password</h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '0 0 24px' }}>
+                  Update your account password below.
+                </p>
+
+                {passwordSuccess && (
+                  <div className="alert alert-success d-flex align-items-center gap-2 mb-4" role="alert">
+                    <span>✓</span> Password updated successfully!
+                  </div>
+                )}
+
+                {passwordError && (
+                  <div className="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">
+                    <span>⚠️</span> {passwordError}
+                  </div>
+                )}
+
+                <form onSubmit={handlePasswordSave}>
+                  <div className="row g-3">
+                    <div className="col-12">
+                      <div className="mb-3">
+                        <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Current Password</label>
+                        <input
+                          type="password"
+                          className="form-control"
+                          value={currentPassword}
+                          onChange={e => setCurrentPassword(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="col-md-6 col-12">
+                      <div className="mb-3">
+                        <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>New Password</label>
+                        <input
+                          type="password"
+                          className="form-control"
+                          value={newPassword}
+                          onChange={e => setNewPassword(e.target.value)}
+                          required
+                          minLength={6}
+                        />
+                      </div>
+                    </div>
+                    <div className="col-md-6 col-12">
+                      <div className="mb-4">
+                        <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Confirm New Password</label>
+                        <input
+                          type="password"
+                          className="form-control"
+                          value={confirmPassword}
+                          onChange={e => setConfirmPassword(e.target.value)}
+                          required
+                          minLength={6}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="d-flex justify-content-end">
+                    <button
+                      type="submit"
+                      className="btn-premium justify-content-center"
+                      disabled={passwordSaving}
+                      style={{ minWidth: '150px' }}
+                    >
+                      {passwordSaving ? 'Updating...' : 'Update Password'}
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
         </div>

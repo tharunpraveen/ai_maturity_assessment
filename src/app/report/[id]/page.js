@@ -242,6 +242,71 @@ export default function Report({ params }) {
     }
   };
 
+  const exportToPDF = async () => {
+    try {
+      const html2canvas = (await import('html2canvas')).default;
+      const { jsPDF } = await import('jspdf');
+      
+      const element = document.querySelector('.d-print-block');
+      if (!element) return;
+      
+      const origDisplay = element.className;
+      element.className = 'd-print-block'; 
+      element.style.display = 'block';
+      element.style.padding = '20px';
+      element.style.background = '#ffffff';
+      element.style.color = '#000000';
+      
+      const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+      const imgData = canvas.toDataURL('image/jpeg', 1.0);
+      
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'px',
+        format: [canvas.width, canvas.height]
+      });
+      pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width, canvas.height);
+      pdf.save(`SDLC_AI_Maturity_${assessment.projectName.replace(/\s+/g, '_')}.pdf`);
+      
+      element.className = origDisplay;
+      element.style.display = '';
+      element.style.padding = '';
+      element.style.background = '';
+      element.style.color = '';
+    } catch (err) {
+      console.error('PDF generation error:', err);
+      alert('Failed to generate PDF.');
+    }
+  };
+
+  const exportToMarkdown = () => {
+    let md = `# SDLC AI Capability & Maturity Audit\n\n`;
+    md += `**Project:** ${assessment.projectName}\n`;
+    md += `**Date:** ${new Date(assessment.createdAt).toLocaleDateString()}\n`;
+    md += `**Overall Maturity Level:** L${getLevelNumber(avgLevel)}.0 (${getLevelName(avgLevel).split(' · ')[1]})\n\n`;
+    
+    md += `## AI Tool Integration\n`;
+    md += `- **Tool Coverage:** ${toolCoveragePercent}%\n`;
+    md += `- **Unique Tools:** ${uniqueTools.length}\n`;
+    if (uniqueTools.length > 0) md += `- **Audited Tools:** ${uniqueTools.join(', ')}\n`;
+    md += `\n`;
+    
+    if (assessment.remarks) {
+      md += `## AI Agent Capability Assessment & Recommendations\n\n`;
+      md += assessment.remarks;
+    }
+    
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `SDLC_AI_Maturity_${assessment.projectName.replace(/\s+/g, '_')}.md`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   if (authLoading || loading) {
     return (
       <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
@@ -623,18 +688,49 @@ export default function Report({ params }) {
             })}
           </p>
         </div>
-        <button
-          onClick={() => window.print()}
-          className="btn-premium d-print-none"
-          style={{ padding: '8px 16px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="6 9 6 2 18 2 18 9" />
-            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-            <rect x="6" y="14" width="12" height="8" />
-          </svg>
-          Print Report
-        </button>
+        <div className="d-flex gap-2 d-print-none">
+          <button
+            onClick={() => window.print()}
+            className="btn-premium-outline"
+            style={{ padding: '8px 16px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}
+            title="Print Report"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            Print
+          </button>
+          
+          <button
+            onClick={exportToPDF}
+            className="btn-premium-outline"
+            style={{ padding: '8px 16px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}
+            title="Export to PDF"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="12" y1="18" x2="12" y2="12" />
+              <polyline points="9 15 12 18 15 15" />
+            </svg>
+            PDF
+          </button>
+
+          <button
+            onClick={exportToMarkdown}
+            className="btn-premium"
+            style={{ padding: '8px 16px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}
+            title="Export AI Feedback to Markdown"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+            Markdown
+          </button>
+        </div>
       </div>
 
       {/* ─── Pentagon Diagram Map ─── */}

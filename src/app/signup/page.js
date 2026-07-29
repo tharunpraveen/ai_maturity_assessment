@@ -25,6 +25,8 @@ export default function Signup() {
     setSubmitting(true);
     try {
       await signup(email, password);
+      localStorage.setItem('isNewUser', 'true');
+      localStorage.removeItem('hasSeenTour');
     } catch (err) {
       setError(err.message || 'Error creating account');
     } finally {

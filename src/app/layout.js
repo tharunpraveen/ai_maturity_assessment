@@ -2,6 +2,7 @@ import './globals.css';
 import { ThemeProvider } from './ThemeContext';
 import { AuthProvider } from './AuthContext';
 import Navbar from './components/Navbar';
+import GuidedTour from './components/GuidedTour';
 
 export const metadata = {
   title: 'SDLC AI Maturity Assessment',
@@ -18,6 +19,7 @@ export default function RootLayout({ children }) {
         <ThemeProvider>
           <AuthProvider>
             <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
+              <GuidedTour />
               <Navbar />
               <main style={{ flexGrow: 1, padding: '16px 0 32px' }}>
                 <div className="container-fluid" style={{ maxWidth: '1350px', padding: '0 24px' }}>

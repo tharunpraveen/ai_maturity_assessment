@@ -75,6 +75,7 @@ function NavbarContent() {
               <li className="nav-item" key={link.href}>
                 <Link
                   href={link.href}
+                  id={link.label === 'Dashboard' ? 'tour-dashboard' : link.label === 'New Assessment' ? 'tour-start-assessment' : undefined}
                   className={`nav-link${isActive ? ' active' : ''}${link.admin ? ' admin-link' : ''}`}
                 >
                   {link.label}

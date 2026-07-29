@@ -472,6 +472,19 @@ export async function updateUserProfile(userId, name, projectName) {
   return getUserById(userId);
 }
 
+export async function updateUserPassword(userId, currentPassword, newPassword) {
+  const bcrypt = await import('bcryptjs');
+  const rows = await query('SELECT password FROM users WHERE id = ?', [userId]);
+  if (rows.length === 0) throw new Error('User not found');
+  
+  const isValid = await bcrypt.default.compare(currentPassword, rows[0].password);
+  if (!isValid) throw new Error('Incorrect current password');
+  
+  const salt = await bcrypt.default.genSalt(10);
+  const hashedPassword = await bcrypt.default.hash(newPassword, salt);
+  await query('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, userId]);
+}
+
 // ── ASSESSMENT METHODS ───────────────────────────────────────────
 
 export async function getAssessments(userId = null) {
